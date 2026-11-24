@@ -10,7 +10,7 @@ import { loadGlossaryBlock } from "./glossary-loader";
 import { getAttachmentsPath } from "../paths";
 import { deleteSnippet, getSnippet, listSnippets, saveSnippet } from "./snippet-service";
 import { SYSTEM_TAGS } from "../../shared/system-tags";
-import { isPlaceholderRepo, readPublishRepo } from "../../shared/updates";
+import { isPlaceholderRepo, readPublishRepo, readPublishRepoFromUpdateYml } from "../../shared/updates";
 
 export interface SmokeCheck { name: string; ok: boolean; detail: string }
 export interface SmokeReport { ok: boolean; appVersion: string; userData: string; databasePath: string; checks: SmokeCheck[] }
@@ -102,6 +102,10 @@ export async function runSmokeTest(): Promise<SmokeReport> {
     if (app.isPackaged) {
       const yml = path.join(process.resourcesPath, "app-update.yml");
       expect(fsSync.existsSync(yml), `Falta ${yml}: electron-builder no generó la configuración de actualización (¿falta build.publish en package.json?)`);
+      const repo = readPublishRepoFromUpdateYml(fsSync.readFileSync(yml, "utf8"));
+      expect(repo !== null, `Falta el repositorio (owner/repo) en ${yml} (¿falta build.publish con provider github en package.json?)`);
+      // Un owner de ejemplo no hace fallar la comprobación (se puede compilar sin publicar), pero se avisa en el detalle.
+      return isPlaceholderRepo(repo) ? `módulo OK; ATENCIÓN: repositorio sin configurar (${repo?.owner}/${repo?.repo}) — edita build.publish en package.json` : `módulo OK; repositorio ${repo?.owner}/${repo?.repo}`;
     }
     const pkg = JSON.parse(fsSync.readFileSync(path.join(app.getAppPath(), "package.json"), "utf8")) as unknown;
     const repo = readPublishRepo(pkg);

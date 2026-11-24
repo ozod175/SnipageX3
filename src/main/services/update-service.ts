@@ -9,6 +9,7 @@ import {
   describeUpdateError,
   isPlaceholderRepo,
   readPublishRepo,
+  readPublishRepoFromUpdateYml,
   redactSecrets,
   type PublishRepo,
   type UpdateState
@@ -50,8 +51,16 @@ function baseState(): UpdateState {
 
 function publishRepo(): PublishRepo | null {
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(app.getAppPath(), "package.json"), "utf8")) as unknown;
-    const repo = readPublishRepo(pkg);
+    let repo: PublishRepo | null = null;
+    if (app.isPackaged) {
+      // Dentro del paquete electron-builder quita el campo "build" del package.json y genera resources\app-update.yml
+      // (a partir de "build.publish"), que es el fichero que electron-updater consume: ahí está la config real.
+      const yml = fs.readFileSync(path.join(process.resourcesPath, "app-update.yml"), "utf8");
+      repo = readPublishRepoFromUpdateYml(yml);
+    } else {
+      const pkg = JSON.parse(fs.readFileSync(path.join(app.getAppPath(), "package.json"), "utf8")) as unknown;
+      repo = readPublishRepo(pkg);
+    }
     return repo && !isPlaceholderRepo(repo) ? repo : null;
   } catch {
     return null;

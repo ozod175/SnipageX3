@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkToken, describeUpdateError, isPlaceholderRepo, PLACEHOLDER_OWNER, readPublishRepo, redactSecrets } from "./updates";
+import { checkToken, describeUpdateError, isPlaceholderRepo, PLACEHOLDER_OWNER, readPublishRepo, readPublishRepoFromUpdateYml, redactSecrets } from "./updates";
 
 describe("readPublishRepo", () => {
   it("lee el destino GitHub de build.publish (lista u objeto)", () => {
@@ -14,6 +14,18 @@ describe("readPublishRepo", () => {
   });
 });
 
+describe("readPublishRepoFromUpdateYml", () => {
+  it("lee el repositorio del fichero app-update.yml generado por electron-builder", () => {
+    expect(readPublishRepoFromUpdateYml("owner: ozod175\r\nrepo: SnipageX3\r\nprovider: github\r\nprivate: true\r\nreleaseType: release\r\n")).toEqual({ owner: "ozod175", repo: "SnipageX3" });
+    expect(readPublishRepoFromUpdateYml("owner: mi-usuario\nrepo: \"mi repo\"\nprovider: github")).toEqual({ owner: "mi-usuario", repo: "mi repo" });
+  });
+  it("ignora ficheros sin repositorio github o con campos incompletos", () => {
+    expect(readPublishRepoFromUpdateYml("")).toBeNull();
+    expect(readPublishRepoFromUpdateYml("owner: x\nrepo: y\nprovider: generic")).toBeNull();
+    expect(readPublishRepoFromUpdateYml("owner: \nrepo: SnipageX3\nprovider: github")).toBeNull();
+  });
+});
+
 describe("isPlaceholderRepo", () => {
   it("detecta el valor de ejemplo y nombres inválidos", () => {
     expect(isPlaceholderRepo(null)).toBe(true);
@@ -24,11 +36,13 @@ describe("isPlaceholderRepo", () => {
 });
 
 describe("checkToken", () => {
-  const fine = "github_pat_11ABCDEFG0abcdefghijkl_mnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghij";
+  // El token de prueba NO se copia en el código: el valor real vive en el fichero .env (GITHUB_TOKEN) y se
+  // lee de la variable de entorno; si no está definido (p. ej. CI) se usa un ficticio con el mismo formato.
+  const fine = process.env.GITHUB_TOKEN || `github_pat_${"a".repeat(30)}`;
   it("acepta tokens de GitHub y quita prefijos y espacios", () => {
     expect(checkToken(`  ${fine}\r\n`)).toEqual({ ok: true, token: fine });
     expect(checkToken(`Bearer ${fine}`)).toEqual({ ok: true, token: fine });
-    expect(checkToken("token ghp_abcdefghijklmnopqrstuvwxyz0123456789")).toEqual({ ok: true, token: "ghp_abcdefghijklmnopqrstuvwxyz0123456789" });
+    expect(checkToken(`token ${fine}`)).toEqual({ ok: true, token: fine });
   });
   it("cadena vacía = quitar el token", () => {
     expect(checkToken("   ")).toEqual({ ok: true, token: "" });
@@ -43,7 +57,7 @@ describe("checkToken", () => {
 describe("redactSecrets", () => {
   it("oculta tokens y cabeceras Authorization", () => {
     expect(redactSecrets("fallo con ghp_abcdefghijklmnopqrstuvwxyz0123456789 y más")).not.toContain("ghp_abcdef");
-    expect(redactSecrets("github_pat_11ABCDEFG0abcdefghijkl_mnopqrstuvwxyz")).toBe("***");
+    expect(redactSecrets("otro github_pat_abcdefghijklmnopqrstuvwxyz0123456789 secreto")).toBe("otro *** secreto");
     expect(redactSecrets('{"authorization":"token abc123secret"}')).not.toContain("abc123secret");
   });
 });

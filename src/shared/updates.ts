@@ -52,6 +52,19 @@ export function readPublishRepo(pkg: unknown): PublishRepo | null {
   return null;
 }
 
+/** Lee el repositorio de `app-update.yml` (fichero que electron-builder genera dentro del paquete a partir
+ *  de `build.publish`, y que electron-updater también consume) y devuelve el primer destino github válido. */
+export function readPublishRepoFromUpdateYml(text: string): PublishRepo | null {
+  const fields: Record<string, string> = {};
+  for (const rawLine of String(text ?? "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    const match = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (match) fields[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+  }
+  const entries = [{ provider: fields.provider, owner: fields.owner, repo: fields.repo }];
+  return readPublishRepo({ build: { publish: entries } });
+}
+
 /** true si el repositorio sigue siendo el valor de ejemplo (o no tiene forma válida de nombre de GitHub). */
 export function isPlaceholderRepo(repo: PublishRepo | null): boolean {
   if (!repo) return true;

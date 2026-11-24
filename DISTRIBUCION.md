@@ -15,6 +15,10 @@ Conserva tu carpeta `build\` con `icon.ico` e `icon.png` (el ZIP no los trae: ya
   comprueba que dentro del paquete están el proceso principal, la interfaz, Monaco, `@prisma/client`, el
   cliente de Prisma generado y el **motor nativo de Prisma para Windows**, y que no se ha colado ningún
   `.env`, base de datos ni ruta absoluta de tu PC.
+* Nota: electron-builder **quita el campo `build`** del `package.json` que viaja dentro del paquete, por eso la
+  app (y el smoke test) leen el repositorio de actualización (`owner`/`repo` de `build.publish`) desde el
+  fichero `resources\app-update.yml` que electron-builder genera en el paquete. `pnpm smoke:packaged` ya valida
+  ese fichero. Si algún día cambias `build.publish`, el instalador se regenera solo con el nuevo repo.
 * `pnpm smoke:packaged` ejecuta `release\win-unpacked\Snipage X3.exe --smoke-test` con una carpeta de datos
   **temporal y vacía** (igual que un PC nuevo) y comprueba: creación del `.db`, versión de esquema, todas las
   tablas/columnas, índices únicos, claves foráneas, índice de búsqueda (FTS), datos iniciales, escribir/leer/buscar,
