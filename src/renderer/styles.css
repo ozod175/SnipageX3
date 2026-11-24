@@ -1,0 +1,182 @@
+/* ------------------------------------------------------------------------
+   Snipage X3 — layout & structural styles
+   Color tokens live in theme.ts (MUI); this file only handles layout,
+   scroll behaviour, and the few custom (non-MUI) elements: the brand
+   mark, code preview, diff viewer, and dashboard mini-charts.
+   ------------------------------------------------------------------------ */
+
+:root {
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden; /* the app manages its own internal scroll regions below */
+}
+
+* { box-sizing: border-box; }
+
+/* Top-level layout: sidebar + content, stretched to the full window height.
+   `grid-template-rows: minmax(0, 1fr)` is what actually lets the single
+   row fill the window while still allowing its children to shrink and
+   scroll internally, rather than growing past the window with no
+   visible or working scrollbar. */
+.app-layout {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.content {
+  min-width: 0;
+  min-height: 0; /* required so the flex child below can actually shrink+scroll */
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 64px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(148, 163, 184, .18);
+}
+
+.main-scroll {
+  flex: 1;
+  min-height: 0; /* the key fix: lets this region scroll instead of overflowing silently */
+  overflow: auto;
+  padding: 24px;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 16px;
+}
+
+.metric-value { font-size: 30px; font-weight: 700; letter-spacing: -.04em; }
+
+.workspace {
+  flex: 1;
+  min-height: 0; /* same fix, applied to the split list/detail workspace */
+  display: grid;
+  grid-template-columns: minmax(320px, 32%) minmax(520px, 68%);
+  gap: 1px;
+  background: rgba(148, 163, 184, .16);
+}
+
+.workspace-left, .workspace-right {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.workspace-fullscreen { grid-template-columns: 1fr; }
+
+/* Clientes: columna izquierda (árbol) más ancha que en el resto de vistas. */
+.workspace-clientes:not(.workspace-fullscreen) { grid-template-columns: minmax(400px, 42%) minmax(0, 1fr); }
+
+.workspace-left { padding: 18px; }
+
+/* Listado de snippets: el propio contenedor no hace scroll (ni horizontal ni vertical);
+   el scroll vive dentro de SnippetList, así la paginación nunca provoca scroll horizontal. */
+.workspace-left-list { overflow: hidden; }
+.workspace-right { padding: 22px; }
+
+.code-preview {
+  padding: 16px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow: auto;
+  font: 12px/1.55 "Cascadia Code", "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
+  max-height: 300px;
+  background: rgba(0, 0, 0, .18);
+}
+
+.snippet-row { cursor: pointer; }
+.snippet-row:hover { background: rgba(127, 168, 143, .12); }
+
+.side-brand { padding: 23px 20px 17px; display: flex; gap: 12px; align-items: center; }
+
+/*.side-brand-mark {
+  background: linear-gradient(135deg, #8FB89E, #5E8A70);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 3px 10px rgba(0, 0, 0, .35);
+  border-radius: 9px;
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #0D1310;
+  font-size: 13px;
+  letter-spacing: -.02em;
+}*/
+
+.side-brand-mark {
+  width: 33px;
+  height: 33px;
+  flex: 0 0 33px;
+  display: block;
+  object-fit: cover;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 3px 10px rgba(0, 0, 0, .35);
+}
+
+.sidebar {
+  min-height: 0;
+  border-right: 1px solid rgba(148, 163, 184, .18);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar-footer { margin-top: auto; padding: 16px; color: #94a3b8; font-size: 12px; flex: 0 0 auto; }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-span-2 { grid-column: span 2; }
+
+.editor-frame { border: 1px solid rgba(148, 163, 184, .22); border-radius: 10px; overflow: hidden; min-height: 310px; }
+
+.tag-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+.empty-state { padding: 48px 20px; text-align: center; color: #94a3b8; }
+
+.module-bar { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+
+.chart-row { display: grid; grid-template-columns: 125px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; margin: 12px 0; }
+.chart-track { height: 9px; background: rgba(148, 163, 184, .15); border-radius: 10px; overflow: hidden; }
+.chart-fill { height: 100%; border-radius: inherit; }
+
+.diff-line { white-space: pre-wrap; font: 12px/1.5 "Cascadia Code", Consolas, monospace; padding: 1px 8px; }
+.diff-added { background: rgba(79, 190, 142, .16); color: #bdeed7; }
+.diff-removed { background: rgba(226, 104, 92, .16); color: #f7d3ce; }
+
+@media (max-width: 1100px) {
+  .app-layout { grid-template-columns: 74px minmax(0, 1fr); }
+  .side-brand-text, .side-label { display: none; }
+  .workspace, .workspace-clientes:not(.workspace-fullscreen) { grid-template-columns: 1fr; }
+  .workspace-right { display: none; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Notas: texto enriquecido ---- */
+.rich-editor-frame { border: 1px solid rgba(148, 163, 184, .22); border-radius: 10px; overflow: hidden; }
+.rich-toolbar { padding: 4px 8px; border-bottom: 1px solid rgba(148, 163, 184, .18); background: rgba(148, 163, 184, .07); }
+.rich-editor-area { padding: 14px 16px; max-height: 620px; overflow: auto; outline: none; }
+.rich-content { line-height: 1.6; font-size: 14px; word-break: break-word; }
+.rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 { margin: .9em 0 .4em; line-height: 1.25; }
+.rich-content p, .rich-content ul, .rich-content ol { margin: .5em 0; }
+.rich-content img { max-width: 100%; height: auto; border-radius: 6px; margin: 6px 0; }
+.rich-content a { color: #7FA88F; text-decoration: underline; }
+.rich-content blockquote { margin: .6em 0; padding: 2px 12px; border-left: 3px solid #7FA88F; opacity: .9; }
+.rich-content pre { padding: 12px 14px; border-radius: 8px; background: rgba(148, 163, 184, .14); white-space: pre-wrap; font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px; }
+.rich-content code { font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px; }
+.rich-content table { border-collapse: collapse; } .rich-content td, .rich-content th { border: 1px solid rgba(148, 163, 184, .3); padding: 4px 8px; }
+.rich-content:empty::before { content: "Escribe aquí tu nota… Pega capturas con Ctrl+V."; opacity: .5; }

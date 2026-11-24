@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id          String     @id @default(cuid())
+  nombre      String     @unique
+  descripcion String     @default("")
+  icono       String     @default("business")
+  color       String     @default("#7FA88F")
+  order       Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  modules     Module[]
+  conexiones  Conexion[]
+
+  @@map("clientes")
+}
+
+model Conexion {
+  id        String   @id @default(cuid())
+  clienteId String
+  tipo      String // "SYRACUSE" | "RDP" | "VPN"
+  nombre    String
+  // Campos Syracuse
+  url       String   @default("")
+  // Campos Escritorio Remoto (RDP) y VPN comparten servidor/usuario/contraseña
+  servidor  String   @default("")
+  usuario   String   @default("")
+  // Contraseña cifrada (ver src/main/services/crypto-service.ts). Nunca se
+  // guarda en texto plano.
+  passwordEncrypted String @default("")
+  // Campos específicos de VPN
+  vpnTipo        String  @default("") // p.ej. "OpenVPN", "IPSec", "WireGuard"
+  requiereToken  Boolean @default(false)
+  observaciones  String  @default("")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId])
+  @@map("conexiones")
+}
+
+model Module {
+  id          String    @id @default(cuid())
+  // TODO(migración clientes): una vez confirmado que "migrate-to-clientes.cjs"
+  // ha rellenado clienteId en todos los módulos existentes, quitar el "?" y
+  // volver a ejecutar `pnpm prisma:push` para hacerlo obligatorio de verdad.
+  clienteId   String?
+  name        String
+  description String    @default("")
+  icon        String    @default("folder")
+  color       String    @default("#4f46e5")
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  cliente     Cliente?  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  snippets    Snippet[]
+
+  @@unique([clienteId, name])
+  @@index([clienteId])
+  @@map("modules")
+}
+
+model Snippet {
+  id            String             @id @default(cuid())
+  title         String
+  description   String             @default("")
+  moduleId      String?
+  language      String             @default("sage-x3")
+  code          String             @default("")
+  notes         String             @default("")
+  compatibility String             @default("")
+  author        String             @default("")
+  favorite      Boolean            @default(false)
+  difficulty    String             @default("intermedio")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  deleted       Boolean            @default(false)
+  module        Module?            @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  tags          SnippetTag[]
+  versions      Version[]
+  attachments   Attachment[]
+  relationsFrom RelatedSnippet[]   @relation("RelationSource")
+  relationsTo   RelatedSnippet[]   @relation("RelationTarget")
+
+  @@unique([moduleId, title])
+  @@index([moduleId])
+  @@index([favorite])
+  @@index([updatedAt])
+  @@index([deleted])
+  @@map("snippets")
+}
+
+model Tag {
+  id       String       @id @default(cuid())
+  name     String       @unique
+  color    String       @default("#64748b")
+  snippets SnippetTag[]
+
+  @@map("tags")
+}
+
+model SnippetTag {
+  snippetId String
+  tagId     String
+  snippet   Snippet @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([snippetId, tagId])
+  @@index([tagId])
+  @@map("snippet_tags")
+}
+
+model Version {
+  id          String   @id @default(cuid())
+  snippetId   String
+  version     Int
+  description String   @default("")
+  code        String
+  createdAt   DateTime @default(now())
+  snippet     Snippet  @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+
+  @@unique([snippetId, version])
+  @@index([snippetId, createdAt])
+  @@map("versions")
+}
+
+model Attachment {
+  id       String  @id @default(cuid())
+  snippetId String
+  filename String
+  filepath String
+  type     String
+  snippet  Snippet @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+
+  @@index([snippetId])
+  @@map("attachments")
+}
+
+model RelatedSnippet {
+  snippetId        String
+  relatedSnippetId String
+  snippet          Snippet @relation("RelationSource", fields: [snippetId], references: [id], onDelete: Cascade)
+  relatedSnippet   Snippet @relation("RelationTarget", fields: [relatedSnippetId], references: [id], onDelete: Cascade)
+
+  @@id([snippetId, relatedSnippetId])
+  @@index([relatedSnippetId])
+  @@map("related_snippets")
+}
+
+model Log {
+  id         String   @id @default(cuid())
+  date       DateTime @default(now())
+  type       String
+  message    String
+  stacktrace String   @default("")
+
+  @@index([date])
+  @@map("logs")
+}
+
+model Setting {
+  key       String @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}

@@ -1,0 +1,5 @@
+OPCIONAL - Para un instalador "todo incluido":
+copia aqui el fichero  vc_redist.x64.exe  (Microsoft Visual C++ Redistributable 2015-2022, x64),
+descargable de https://aka.ms/vs/17/release/vc_redist.x64.exe
+Si esta presente al ejecutar "pnpm package", se incluye en el instalador y se instala en silencio
+solo en los PC que no lo tengan. Si no esta, el instalador avisa y da el enlace de descarga.
