@@ -1,4 +1,5 @@
 import { app, dialog, ipcMain } from "electron";
+import { applyTheme, runWindowAction } from "./services/appearance-service";
 import { getAiStatus, listAiModels, runAiAction } from "./services/ai-service";
 import { createBackup, listBackups, restoreBackup, validateBackup } from "./services/backup-service";
 import {
@@ -144,6 +145,9 @@ export function registerIpc(mainWindow: () => Electron.BrowserWindow | null): vo
   handle("updates:check", () => checkForUpdates());
   handle("updates:install", () => installUpdate());
   handle("updates:setToken", (_, token: string) => setUpdateToken(String(token ?? "")));
+  handle("appearance:apply", (_, theme) => applyTheme(mainWindow(), theme));
+  handle("window:action", (_, action) => runWindowAction(mainWindow(), action));
+  handle("window:isMaximized", () => mainWindow()?.isMaximized() ?? false);
   handle("ai:status", () => getAiStatus());
   handle("ai:run", (_, input) => runAiAction(input));
   handle("ai:models", () => listAiModels());

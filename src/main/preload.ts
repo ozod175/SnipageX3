@@ -89,6 +89,23 @@ const api: SnipageApi = {
       return () => { ipcRenderer.removeListener("updates:state", handler); };
     }
   },
+  appearance: {
+    apply: (theme) => invoke("appearance:apply", theme),
+    onSystemChange: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, mode: Parameters<typeof listener>[0]) => listener(mode);
+      ipcRenderer.on("appearance:system", handler);
+      return () => { ipcRenderer.removeListener("appearance:system", handler); };
+    }
+  },
+  window: {
+    action: (action) => invoke("window:action", action),
+    isMaximized: () => invoke("window:isMaximized"),
+    onMaximizeChange: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, maximized: boolean) => listener(maximized);
+      ipcRenderer.on("window:maximized", handler);
+      return () => { ipcRenderer.removeListener("window:maximized", handler); };
+    }
+  },
   ai: {
     status: () => invoke("ai:status"),
     run: (input) => invoke("ai:run", input),

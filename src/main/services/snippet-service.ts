@@ -72,9 +72,7 @@ export async function listSnippets(search: SnippetSearch = {}): Promise<Paginate
     ];
   }
 
-  const orderBy: Prisma.SnippetOrderByWithRelationInput = search.recent
-    ? { updatedAt: "desc" }
-    : { updatedAt: "desc" };
+  const orderBy: Prisma.SnippetOrderByWithRelationInput = { updatedAt: "desc" };
   const [data, total] = await Promise.all([
     db().snippet.findMany({ where, include: summaryInclude, orderBy, skip: page * pageSize, take: pageSize }),
     db().snippet.count({ where })
@@ -171,6 +169,11 @@ export async function bulkSetTrashed(ids: string[], deleted: boolean): Promise<v
 
 export async function bulkMove(ids: string[], moduleId: string): Promise<void> {
   if (!ids.length) return;
+  const clashes = await db().snippet.findMany({
+    where: { moduleId, deleted: false, title: { in: (await db().snippet.findMany({ where: { id: { in: ids } }, select: { title: true } })).map((row) => row.title) } },
+    select: { title: true }
+  });
+  if (clashes.length) throw new Error(`No se puede mover: el módulo de destino ya tiene snippets con el mismo título (${clashes.slice(0, 3).map((row) => `«${row.title}»`).join(", ")}).`);
   await db().snippet.updateMany({ where: { id: { in: ids } }, data: { moduleId } });
 }
 
@@ -304,6 +307,7 @@ export async function listModules(clienteId?: string): Promise<ModuleDto[]> {
 
 export async function saveModule(input: Pick<ModuleDto, "id" | "clienteId" | "name" | "description" | "color" | "icon" | "order">): Promise<ModuleDto> {
   if (!input.clienteId) throw new Error("Todo módulo debe pertenecer a un cliente.");
+  if (!input.name.trim()) throw new Error("El módulo necesita un nombre.");
   const data = {
     clienteId: input.clienteId,
     name: input.name.trim(),

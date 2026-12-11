@@ -20,6 +20,7 @@ import { SnippetPreview, type SnippetTrailItem } from "./components/SnippetPrevi
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ConfirmProvider } from "./hooks/useConfirm";
 import { useUpdateState } from "./hooks/useUpdateState";
+import { TitleBar } from "./components/TitleBar";
 import { TaxonomyPanel } from "./components/TaxonomyPanel";
 import { accentTokens, buildTheme } from "./theme";
 /* AÑADIDO POR OZK */
@@ -83,6 +84,13 @@ function AppShell(): JSX.Element {
   const activeTheme = themePreview ?? settings?.theme;
   const mode = activeTheme === "light" ? "light" : activeTheme === "system" ? (prefersDark ? "dark" : "light") : "dark";
   const theme = useMemo(() => buildTheme(mode), [mode]);
+
+  // Mantiene sincronizada la ventana nativa (barra de título, bordes, prefers-color-scheme) con el tema:
+  // antes solo se fijaba al arrancar, por eso al cambiarlo quedaban claros el menú y los bordes.
+  useEffect(() => {
+    if (!activeTheme) return;
+    void window.snipage.appearance.apply(activeTheme).catch(() => {});
+  }, [activeTheme]);
 
   const reloadTaxonomy = useCallback(async () => {
     const [nextModules, nextTags] = await Promise.all([window.snipage.modules.list(), window.snipage.tags.list()]);
@@ -154,6 +162,15 @@ function AppShell(): JSX.Element {
     return () => clearTimeout(timer);
   }, [view, lastClienteId, selected?.id, startupApplied]);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "n") { event.preventDefault(); createSnippet(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
   const refreshAll = () => { setRefresh((value) => value + 1); void reloadTaxonomy(); };
   const createSnippet = (preset?: NewContentPreset, kind?: SnippetKind) => {
     setSelected(null);
@@ -167,6 +184,13 @@ function AppShell(): JSX.Element {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <Box className="app-shell">
+      <TitleBar
+        onNew={() => createSnippet()}
+        onSettings={() => { setView("settings"); setCreating(false); setSelected(null); setTrail([]); }}
+        onBackup={() => { void window.snipage.backups.create().then(() => setMessage("Backup creado.")).catch(showError); }}
+        onCheckUpdates={() => { setView("settings"); setCreating(false); setSelected(null); setTrail([]); void window.snipage.updates.check().catch(showError); }}
+      />
       <Box className="app-layout">
       <Box component="nav" className="sidebar">
         <Box className="side-brand">
@@ -225,6 +249,7 @@ function AppShell(): JSX.Element {
           Snipage X3 {updateState?.availableVersion} está lista. Se instalará sola al cerrar la aplicación.
         </Alert>
       </Snackbar>
+      </Box>
       </Box>
     </ThemeProvider>
   );

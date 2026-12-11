@@ -1,3 +1,4 @@
+import { CHROME_COLORS } from "../shared/appearance";
 import { createTheme, type PaletteMode, type Theme } from "@mui/material";
 
 /**
@@ -62,7 +63,7 @@ export function buildTheme(mode: PaletteMode): Theme {
       success: { main: accent.emerald, contrastText: "#04150D" },
       info: { main: accent.sky, contrastText: "#031424" }
     },
-    shape: { borderRadius: 10 },
+    shape: { borderRadius: 8 },
     typography: {
       fontFamily: fontUiStack,
       h4: { fontWeight: 700, letterSpacing: "-0.02em" },
@@ -74,7 +75,24 @@ export function buildTheme(mode: PaletteMode): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: {
+          // Tokens para styles.css (así el CSS propio también sigue el tema claro/oscuro).
+          ":root": {
+            "--snx-chrome": CHROME_COLORS[mode].chrome,
+            "--snx-canvas": surface.canvas,
+            "--snx-raised": surface.raised,
+            "--snx-hairline": surface.hairline,
+            "--snx-hairline-strong": mode === "dark" ? "rgba(233,238,242,0.16)" : "rgba(20,30,25,0.20)",
+            "--snx-text-muted": surface.textSecondary,
+            "--snx-accent": mode === "dark" ? accent.sage : accent.sageDark,
+            "--snx-accent-soft": mode === "dark" ? "rgba(127,168,143,0.16)" : "rgba(94,138,112,0.12)",
+            "--snx-code-bg": mode === "dark" ? "rgba(0,0,0,0.22)" : "rgba(20,30,25,0.04)",
+            "--snx-diff-add-bg": mode === "dark" ? "rgba(79,190,142,0.16)" : "rgba(79,190,142,0.18)",
+            "--snx-diff-add-fg": mode === "dark" ? "#bdeed7" : "#0F5C3A",
+            "--snx-diff-del-bg": mode === "dark" ? "rgba(226,104,92,0.16)" : "rgba(226,104,92,0.16)",
+            "--snx-diff-del-fg": mode === "dark" ? "#f7d3ce" : "#8A2A20"
+          },
           html: { colorScheme: mode },
+          body: { backgroundColor: CHROME_COLORS[mode].canvas },
           "*:focus-visible": { outline: `2px solid ${accent.sage}`, outlineOffset: "2px" },
           "::selection": { backgroundColor: `${accent.sage}4D` },
           "::-webkit-scrollbar": { width: "11px", height: "11px" },
@@ -100,7 +118,17 @@ export function buildTheme(mode: PaletteMode): Theme {
         styleOverrides: { root: { backgroundImage: "none" } }
       },
       MuiButton: {
-        styleOverrides: { root: { borderRadius: 8 } }
+        defaultProps: { disableElevation: true },
+        styleOverrides: { root: { borderRadius: 6 } }
+      },
+      MuiDialog: {
+        styleOverrides: { paper: { borderRadius: 12, border: `1px solid ${surface.hairline}` } }
+      },
+      MuiMenu: {
+        styleOverrides: { paper: { borderRadius: 8, border: `1px solid ${surface.hairline}`, boxShadow: mode === "dark" ? "0 8px 24px rgba(0,0,0,0.5)" : "0 8px 24px rgba(20,30,25,0.14)" } }
+      },
+      MuiTooltip: {
+        styleOverrides: { tooltip: { fontSize: 12, borderRadius: 6 } }
       },
       MuiChip: {
         styleOverrides: { root: { borderRadius: 6, fontWeight: 550 } }
@@ -114,6 +142,8 @@ export function buildTheme(mode: PaletteMode): Theme {
       MuiListItemButton: {
         styleOverrides: {
           root: {
+            position: "relative",
+            "&.Mui-selected::before": { content: '""', position: "absolute", left: 0, top: 8, bottom: 8, width: 3, borderRadius: 3, backgroundColor: mode === "dark" ? accent.sage : accent.sageDark },
             "&.Mui-selected": {
               backgroundColor: mode === "dark" ? "rgba(127,168,143,0.16)" : "rgba(94,138,112,0.12)",
               color: mode === "dark" ? accent.sageLight : accent.sageDark,

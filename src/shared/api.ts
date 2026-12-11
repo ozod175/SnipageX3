@@ -31,6 +31,7 @@ import type {
   TagDto
 } from "./types";
 import type { UpdateState } from "./updates";
+import type { ResolvedMode, ThemeChoice, WindowAction } from "./appearance";
 
 export interface SnipageApi {
   dashboard(): Promise<DashboardData>;
@@ -128,6 +129,17 @@ export interface SnipageApi {
     setToken(token: string): Promise<UpdateState>;
     /** Cambios de estado emitidos por el proceso principal. Devuelve la función para dejar de escuchar. */
     onState(listener: (state: UpdateState) => void): () => void;
+  };
+  appearance: {
+    /** Aplica el tema a la ventana nativa (barra de título, bordes, fondo). Devuelve el modo resuelto. */
+    apply(theme: ThemeChoice): Promise<ResolvedMode>;
+    /** Avisa cuando cambia el tema del sistema (solo relevante con tema «Sistema»). */
+    onSystemChange(listener: (mode: ResolvedMode) => void): () => void;
+  };
+  window: {
+    action(action: WindowAction): Promise<void>;
+    isMaximized(): Promise<boolean>;
+    onMaximizeChange(listener: (maximized: boolean) => void): () => void;
   };
   ai: {
     status(): Promise<AiStatus>;
