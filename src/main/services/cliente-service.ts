@@ -114,7 +114,10 @@ export async function openSyracuseConexion(id: string): Promise<void> {
   const conexion = await db().conexion.findUnique({ where: { id } });
   if (!conexion || conexion.tipo !== "SYRACUSE") throw new Error("Conexión Syracuse no encontrada.");
   if (!conexion.url.trim()) throw new Error("Esta conexión no tiene una URL configurada.");
-  await shell.openExternal(conexion.url.trim());
+  const url = conexion.url.trim();
+  // Solo http(s): openExternal con otros esquemas (file:, ms-*, etc.) podría lanzar programas del sistema.
+  if (!/^https?:\/\//i.test(url)) throw new Error("La URL de Syracuse debe empezar por http:// o https://.");
+  await shell.openExternal(url);
 }
 
 /**

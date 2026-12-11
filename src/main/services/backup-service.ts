@@ -41,6 +41,11 @@ export async function validateBackup(source: string): Promise<void> {
 
 export async function restoreBackup(source: string): Promise<void> {
   await validateBackup(source);
+  // Copia de seguridad de la base actual antes de sustituirla (por si el backup elegido no era el que se quería).
+  const settings = await getSettings();
+  await fs.mkdir(settings.backupPath, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  await fs.copyFile(databasePath(), path.join(settings.backupPath, `snipage-x3-antes-de-restaurar-${stamp}.db`)).catch(() => {});
   await fs.copyFile(source, databasePath());
 }
 

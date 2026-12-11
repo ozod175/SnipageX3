@@ -1,3 +1,13 @@
+# v1.3.8 — Barra de título con tema, mejoras visuales y correcciones
+
+- **Bug del tema:** el tema nativo (`nativeTheme`) solo se fijaba al arrancar, así que al cambiarlo el menú «Archivo Edición Ver Ventana Ayuda» y los bordes seguían claros (y «Sistema» no reaccionaba hasta reiniciar). Ahora la ventana usa una barra de título propia (`titleBarStyle: "hidden"` + `titleBarOverlay`) con menú en español pintado con el tema, y el tema se aplica al instante (también en la vista previa de Configuración y cuando Windows cambia claro/oscuro).
+- Nuevo: `src/shared/appearance.ts`, `src/main/services/appearance-service.ts`, `src/renderer/components/TitleBar.tsx`. Modificado: `main.ts`, `ipc.ts`, `preload.ts`, `api.ts`, `App.tsx`, `theme.ts`, `styles.css`.
+- Visual: sidebar y barra superior como «marco» más oscuro/claro que el contenido, indicador lateral en el elemento activo, colores del CSS propio ahora siguen el tema (antes el diff y los enlaces de notas se leían mal en claro), menús/diálogos con radios y bordes coherentes, `prefers-reduced-motion`. Atajo Ctrl+N.
+- Revisión de código: URL de Syracuse solo http(s); exportación PDF sin JavaScript y HTML exportado con CSP; mover snippets en bloque avisa del título duplicado en vez de error técnico; módulo sin nombre rechazado; restaurar backup guarda antes una copia de la base actual; código muerto en `listSnippets`.
+- Sin cambios de esquema ni de datos. Versión 1.3.7 → 1.3.8.
+
+---
+
 # Actualización automática desde GitHub (repositorio privado) — v1.3.0
 
 - La app instalada consulta las Releases del repositorio privado con un **token de solo lectura** (Configuración → Actualizaciones, guardado cifrado con `safeStorage`). Si hay versión mayor la descarga en segundo plano y la instala al cerrar la aplicación, o al pulsar «Reiniciar e instalar» (aviso inferior izquierdo en cualquier pantalla). Mismo instalador NSIS, misma carpeta, datos intactos.

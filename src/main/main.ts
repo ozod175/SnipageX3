@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { registerIpc } from "./ipc";
+import { initialWindowColors, paintWindow, resolvedMode, watchMaximize, watchSystemTheme } from "./services/appearance-service";
 import { createBackup } from "./services/backup-service";
 import { initializeDatabase } from "./services/database";
 import { logError, logInfo } from "./services/logger";
@@ -63,6 +64,7 @@ async function createWindow(): Promise<void> {
   const settings = await getSettings();
   const savedBounds: WindowBoundsRecord | null = settings.restoreWindowBounds ? await getWindowBounds() : null;
 
+  const colors = initialWindowColors();
   mainWindow = new BrowserWindow({
     width: savedBounds?.width ?? 1600,
     height: savedBounds?.height ?? 980,
@@ -70,7 +72,10 @@ async function createWindow(): Promise<void> {
     y: savedBounds?.y,
     minWidth: 1120,
     minHeight: 700,
-    backgroundColor: "#101827",
+    backgroundColor: colors.backgroundColor,
+    // Barra de título propia (menú en la interfaz) para que siga el tema; Windows dibuja solo los botones de ventana.
+    titleBarStyle: "hidden",
+    titleBarOverlay: colors.overlay,
     title: "Snipage X3",
     icon: path.join(__dirname, "../../build/icon.ico"),
     show: false,
@@ -81,6 +86,8 @@ async function createWindow(): Promise<void> {
       sandbox: false
     }
   });
+  mainWindow.setMenuBarVisibility(false);
+  watchMaximize(mainWindow);
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) void mainWindow.loadURL(devUrl);
   else void mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
@@ -158,7 +165,9 @@ void app.whenReady().then(async () => {
     const settings = await getSettings();
     nativeTheme.themeSource = settings.theme;
     registerIpc(() => mainWindow);
+    watchSystemTheme(() => mainWindow);
     await createWindow();
+    paintWindow(mainWindow, resolvedMode());
     scheduleDailyBackups();
     // Actualizaciones automáticas desde GitHub (ver update-service.ts): no bloquean ni hacen fallar el arranque.
     startUpdateScheduler(() => mainWindow);

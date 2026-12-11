@@ -23,8 +23,32 @@ html, body, #root {
    row fill the window while still allowing its children to shrink and
    scroll internally, rather than growing past the window with no
    visible or working scrollbar. */
+/* Marco de la ventana: barra de título propia arriba + aplicación debajo. */
+.app-shell { height: 100%; display: flex; flex-direction: column; }
+
+.titlebar {
+  flex: 0 0 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  /* Deja libre el hueco de los botones de ventana que dibuja Windows (titleBarOverlay). */
+  padding-right: calc(100% - env(titlebar-area-width, 100%) - env(titlebar-area-x, 0px));
+  background: var(--snx-chrome);
+  border-bottom: 1px solid var(--snx-hairline);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.titlebar-menus { display: flex; gap: 2px; -webkit-app-region: no-drag; }
+.titlebar-menu {
+  appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px;
+  padding: 5px 11px; border-radius: 6px; cursor: default;
+}
+.titlebar-menu:hover, .titlebar-menu[data-open] { background: var(--snx-accent-soft); }
+
 .app-layout {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -38,13 +62,13 @@ html, body, #root {
 }
 
 .topbar {
-  height: 64px;
+  height: 60px;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 0 24px;
-  border-bottom: 1px solid rgba(148, 163, 184, .18);
+  border-bottom: 1px solid var(--snx-hairline);
 }
 
 .main-scroll {
@@ -68,7 +92,7 @@ html, body, #root {
   display: grid;
   grid-template-columns: minmax(320px, 32%) minmax(520px, 68%);
   gap: 1px;
-  background: rgba(148, 163, 184, .16);
+  background: var(--snx-hairline);
 }
 
 .workspace-left, .workspace-right {
@@ -91,17 +115,17 @@ html, body, #root {
 
 .code-preview {
   padding: 16px;
-  border: 1px solid rgba(148, 163, 184, .18);
-  border-radius: 10px;
+  border: 1px solid var(--snx-hairline);
+  border-radius: 8px;
   white-space: pre-wrap;
   overflow: auto;
   font: 12px/1.55 "Cascadia Code", "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
   max-height: 300px;
-  background: rgba(0, 0, 0, .18);
+  background: var(--snx-code-bg);
 }
 
 .snippet-row { cursor: pointer; }
-.snippet-row:hover { background: rgba(127, 168, 143, .12); }
+.snippet-row:hover { background: var(--snx-accent-soft); }
 
 .side-brand { padding: 23px 20px 17px; display: flex; gap: 12px; align-items: center; }
 
@@ -131,32 +155,33 @@ html, body, #root {
 
 .sidebar {
   min-height: 0;
-  border-right: 1px solid rgba(148, 163, 184, .18);
+  background: var(--snx-chrome);
+  border-right: 1px solid var(--snx-hairline);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 
-.sidebar-footer { margin-top: auto; padding: 16px; color: #94a3b8; font-size: 12px; flex: 0 0 auto; }
+.sidebar-footer { margin-top: auto; padding: 16px; color: var(--snx-text-muted); font-size: 12px; flex: 0 0 auto; }
 
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .form-span-2 { grid-column: span 2; }
 
-.editor-frame { border: 1px solid rgba(148, 163, 184, .22); border-radius: 10px; overflow: hidden; min-height: 310px; }
+.editor-frame { border: 1px solid var(--snx-hairline-strong); border-radius: 8px; overflow: hidden; min-height: 310px; }
 
 .tag-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 
-.empty-state { padding: 48px 20px; text-align: center; color: #94a3b8; }
+.empty-state { padding: 48px 20px; text-align: center; color: var(--snx-text-muted); }
 
 .module-bar { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
 
 .chart-row { display: grid; grid-template-columns: 125px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; margin: 12px 0; }
-.chart-track { height: 9px; background: rgba(148, 163, 184, .15); border-radius: 10px; overflow: hidden; }
+.chart-track { height: 9px; background: var(--snx-hairline); border-radius: 10px; overflow: hidden; }
 .chart-fill { height: 100%; border-radius: inherit; }
 
 .diff-line { white-space: pre-wrap; font: 12px/1.5 "Cascadia Code", Consolas, monospace; padding: 1px 8px; }
-.diff-added { background: rgba(79, 190, 142, .16); color: #bdeed7; }
-.diff-removed { background: rgba(226, 104, 92, .16); color: #f7d3ce; }
+.diff-added { background: var(--snx-diff-add-bg); color: var(--snx-diff-add-fg); }
+.diff-removed { background: var(--snx-diff-del-bg); color: var(--snx-diff-del-fg); }
 
 @media (max-width: 1100px) {
   .app-layout { grid-template-columns: 74px minmax(0, 1fr); }
@@ -167,16 +192,20 @@ html, body, #root {
 }
 
 /* ---- Notas: texto enriquecido ---- */
-.rich-editor-frame { border: 1px solid rgba(148, 163, 184, .22); border-radius: 10px; overflow: hidden; }
-.rich-toolbar { padding: 4px 8px; border-bottom: 1px solid rgba(148, 163, 184, .18); background: rgba(148, 163, 184, .07); }
+.rich-editor-frame { border: 1px solid var(--snx-hairline-strong); border-radius: 8px; overflow: hidden; }
+.rich-toolbar { padding: 4px 8px; border-bottom: 1px solid var(--snx-hairline); background: var(--snx-code-bg); }
 .rich-editor-area { padding: 14px 16px; max-height: 620px; overflow: auto; outline: none; }
 .rich-content { line-height: 1.6; font-size: 14px; word-break: break-word; }
 .rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 { margin: .9em 0 .4em; line-height: 1.25; }
 .rich-content p, .rich-content ul, .rich-content ol { margin: .5em 0; }
 .rich-content img { max-width: 100%; height: auto; border-radius: 6px; margin: 6px 0; }
-.rich-content a { color: #7FA88F; text-decoration: underline; }
-.rich-content blockquote { margin: .6em 0; padding: 2px 12px; border-left: 3px solid #7FA88F; opacity: .9; }
-.rich-content pre { padding: 12px 14px; border-radius: 8px; background: rgba(148, 163, 184, .14); white-space: pre-wrap; font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px; }
+.rich-content a { color: var(--snx-accent); text-decoration: underline; }
+.rich-content blockquote { margin: .6em 0; padding: 2px 12px; border-left: 3px solid var(--snx-accent); opacity: .9; }
+.rich-content pre { padding: 12px 14px; border-radius: 8px; background: var(--snx-code-bg); white-space: pre-wrap; font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px; }
 .rich-content code { font-family: Consolas, "JetBrains Mono", monospace; font-size: 13px; }
-.rich-content table { border-collapse: collapse; } .rich-content td, .rich-content th { border: 1px solid rgba(148, 163, 184, .3); padding: 4px 8px; }
+.rich-content table { border-collapse: collapse; } .rich-content td, .rich-content th { border: 1px solid var(--snx-hairline-strong); padding: 4px 8px; }
 .rich-content:empty::before { content: "Escribe aquí tu nota… Pega capturas con Ctrl+V."; opacity: .5; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
